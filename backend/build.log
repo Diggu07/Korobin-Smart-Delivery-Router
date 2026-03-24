@@ -1,0 +1,85 @@
+main.cpp: In function 'std::__cxx11::string assignDrivers(const string&)':
+main.cpp:163:25: error: 'INT_MAX' was not declared in this scope
+         int   minLoad = INT_MAX, minIdx = 0;
+                         ^~~~~~~
+main.cpp:167:17: error: 'minIdx' was not declared in this scope
+                 minIdx  = j;
+                 ^~~~~~
+main.cpp:170:17: error: 'minIdx' was not declared in this scope
+         drivers[minIdx].load++;
+                 ^~~~~~
+graph.cpp: In member function 'bool Graph::deleteCity(const string&)':
+graph.cpp:28:16: error: expected unqualified-id before '[' token
+     for (auto& [city, edges] : adj) {
+                ^
+graph.cpp:28:16: error: expected ';' before '[' token
+graph.cpp:28:17: error: 'city' was not declared in this scope
+     for (auto& [city, edges] : adj) {
+                 ^~~~
+graph.cpp:28:23: error: 'edges' was not declared in this scope
+     for (auto& [city, edges] : adj) {
+                       ^~~~~
+graph.cpp: In lambda function:
+graph.cpp:28:30: error: expected '{' before ':' token
+     for (auto& [city, edges] : adj) {
+                              ^
+graph.cpp: In member function 'bool Graph::deleteCity(const string&)':
+graph.cpp:28:30: error: expected ';' before ':' token
+graph.cpp:28:30: error: expected primary-expression before ':' token
+graph.cpp:28:30: error: expected ')' before ':' token
+graph.cpp:28:30: error: expected primary-expression before ':' token
+graph.cpp: In member function 'std::vector<std::__cxx11::basic_string<char> > Graph::getCities() const':
+graph.cpp:44:16: error: expected unqualified-id before '[' token
+     for (auto& [name, _] : adj) cities.push_back(name);
+                ^
+graph.cpp:44:16: error: expected ';' before '[' token
+graph.cpp:44:17: error: 'name' was not declared in this scope
+     for (auto& [name, _] : adj) cities.push_back(name);
+                 ^~~~
+graph.cpp:44:23: error: '_' was not declared in this scope
+     for (auto& [name, _] : adj) cities.push_back(name);
+                       ^
+graph.cpp: In lambda function:
+graph.cpp:44:26: error: expected '{' before ':' token
+     for (auto& [name, _] : adj) cities.push_back(name);
+                          ^
+graph.cpp: In member function 'std::vector<std::__cxx11::basic_string<char> > Graph::getCities() const':
+graph.cpp:44:26: error: expected ';' before ':' token
+graph.cpp:44:26: error: expected primary-expression before ':' token
+graph.cpp:44:26: error: expected ')' before ':' token
+graph.cpp:44:26: error: expected primary-expression before ':' token
+graph.cpp: In member function 'DijkstraResult Graph::dijkstra(const string&, const string&) const':
+graph.cpp:178:16: error: expected unqualified-id before '[' token
+     for (auto& [city, _] : adj) {
+                ^
+graph.cpp:178:16: error: expected ';' before '[' token
+graph.cpp:178:17: error: 'city' was not declared in this scope
+     for (auto& [city, _] : adj) {
+                 ^~~~
+graph.cpp:178:23: error: '_' was not declared in this scope
+     for (auto& [city, _] : adj) {
+                       ^
+graph.cpp: In lambda function:
+graph.cpp:178:26: error: expected '{' before ':' token
+     for (auto& [city, _] : adj) {
+                          ^
+graph.cpp: In member function 'DijkstraResult Graph::dijkstra(const string&, const string&) const':
+graph.cpp:178:26: error: expected ';' before ':' token
+graph.cpp:178:26: error: expected primary-expression before ':' token
+graph.cpp:178:26: error: expected ')' before ':' token
+graph.cpp:178:26: error: expected primary-expression before ':' token
+graph.cpp:193:14: error: expected unqualified-id before '[' token
+         auto [d, u] = pq.top(); pq.pop();
+              ^
+graph.cpp:196:13: error: 'd' was not declared in this scope
+         if (d > dist[u]) continue;
+             ^
+graph.cpp:196:22: error: 'u' was not declared in this scope
+         if (d > dist[u]) continue;
+                      ^
+graph.cpp:197:13: error: 'u' was not declared in this scope
+         if (u == destination) break;  // early exit
+             ^
+graph.cpp:199:37: error: 'u' was not declared in this scope
+         for (const Edge& e : adj.at(u)) {
+                                     ^

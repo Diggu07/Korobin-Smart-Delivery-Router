@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graph Management – Kōrobin</title>
+  <meta name="description" content="Kōrobin Smart Logistics – Manage cities and roads in the delivery network graph." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ---- Navigation ---- -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">🚚</div>
+      Kōrobin
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Graph Management</a></li>
+      <li><a href="route.html">Route Optimization</a></li>
+      <li><a href="dashboard.html">Analytics Dashboard</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ---- Main ---- -->
+<div class="page-container">
+  <div class="page-header">
+    <h1><span class="gradient-text">Graph Management</span></h1>
+    <p>Add and manage cities and roads in your logistics delivery network.</p>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="grid-4 mb-2" id="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(99,179,237,0.15)">🏙️</div>
+      <div>
+        <div class="stat-value text-blue" id="stat-cities">—</div>
+        <div class="stat-label">Total Cities</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(104,211,145,0.15)">🛣️</div>
+      <div>
+        <div class="stat-value text-green" id="stat-roads">—</div>
+        <div class="stat-label">Total Roads</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(159,122,234,0.15)">👤</div>
+      <div>
+        <div class="stat-value" style="color:var(--accent-purple)" id="stat-drivers">—</div>
+        <div class="stat-label">Drivers</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(246,173,85,0.15)">📦</div>
+      <div>
+        <div class="stat-value" style="color:var(--accent-orange)" id="stat-deliveries">—</div>
+        <div class="stat-label">Deliveries</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forms Row -->
+  <div class="grid-2 mb-2">
+    <!-- Add City -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon blue">🏙️</div>
+        <div>
+          <div class="card-title">Add City</div>
+          <div class="card-subtitle">Add a delivery location node</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="city-name">City Name</label>
+        <input type="text" id="city-name" class="form-control" placeholder="e.g. Agra" />
+      </div>
+      <button class="btn btn-primary btn-block" id="btn-add-city" onclick="addCity()">
+        ➕ Add City
+      </button>
+    </div>
+
+    <!-- Add Road -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">🛣️</div>
+        <div>
+          <div class="card-title">Add Road</div>
+          <div class="card-subtitle">Connect two cities with a weighted edge</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="road-src">Source City</label>
+          <select id="road-src" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="road-dst">Destination City</label>
+          <select id="road-dst" class="form-control"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="road-dist">Distance (km)</label>
+          <input type="number" id="road-dist" class="form-control" placeholder="e.g. 210" min="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="road-time">Travel Time (hrs)</label>
+          <input type="number" id="road-time" class="form-control" placeholder="e.g. 3.5" step="0.1" min="0" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="road-fuel">Fuel Cost (₹)</label>
+        <input type="number" id="road-fuel" class="form-control" placeholder="e.g. 1600" min="0" />
+      </div>
+      <div class="form-row">
+        <button class="btn btn-primary" id="btn-add-road" onclick="addRoad()">➕ Add Road</button>
+        <button class="btn btn-secondary" onclick="addRoadBidirectional()">↔️ Bidirectional</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graph Traversal -->
+  <div class="card mb-2">
+    <div class="card-header">
+      <div class="card-icon cyan">🔍</div>
+      <div>
+        <div class="card-title">Graph Traversal</div>
+        <div class="card-subtitle">Run BFS or DFS from a source city</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="trav-src">Source City</label>
+        <select id="trav-src" class="form-control"></select>
+      </div>
+      <div class="form-group" style="display:flex;align-items:flex-end;gap:0.5rem">
+        <button class="btn btn-secondary" style="flex:1" onclick="runBFS()">🔁 BFS</button>
+        <button class="btn btn-secondary" style="flex:1" onclick="runDFS()">🔽 DFS</button>
+      </div>
+    </div>
+    <div class="result-box" id="trav-result">
+      <div class="text-sm text-muted mb-1" id="trav-label">Traversal Order:</div>
+      <div class="route-pill-row" id="trav-pills"></div>
+    </div>
+  </div>
+
+  <!-- Tables Row -->
+  <div class="grid-2">
+    <!-- Cities Table -->
+    <div class="card">
+      <div class="flex-between mb-2">
+        <div class="card-title">📍 Cities</div>
+        <button class="btn btn-secondary btn-sm" onclick="loadCities()">🔄 Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>City Name</th><th>Action</th></tr>
+          </thead>
+          <tbody id="cities-tbody">
+            <tr><td colspan="3" class="text-muted text-sm" style="text-align:center;padding:2rem">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Roads Table -->
+    <div class="card">
+      <div class="flex-between mb-2">
+        <div class="card-title">🛣️ Roads</div>
+        <button class="btn btn-secondary btn-sm" onclick="loadRoads()">🔄 Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>From</th><th>To</th><th>km</th><th>₹</th></tr>
+          </thead>
+          <tbody id="roads-tbody">
+            <tr><td colspan="4" class="text-muted text-sm" style="text-align:center;padding:2rem">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="app.js"></script>
+<script>
+// ============================================================
+// Page: index.html – Graph Management Logic
+// ============================================================
+
+async function loadStats() {
+    try {
+        const [cData, rData, dData, delData] = await Promise.all([
+            fetchJSON(`${API}/cities`),
+            fetchJSON(`${API}/roads`),
+            fetchJSON(`${API}/drivers`),
+            fetchJSON(`${API}/deliveries`)
+        ]);
+        document.getElementById('stat-cities').textContent    = (cData.cities||[]).length;
+        document.getElementById('stat-roads').textContent     = (rData.roads||[]).length;
+        document.getElementById('stat-drivers').textContent   = (dData.drivers||[]).length;
+        document.getElementById('stat-deliveries').textContent= (delData.deliveries||[]).length;
+    } catch(e) { /* ignore */ }
+}
+
+async function loadCities() {
+    try {
+        const data = await fetchJSON(`${API}/cities`);
+        const tbody = document.getElementById('cities-tbody');
+        if (!data.cities.length) {
+            tbody.innerHTML = `<tr><td colspan="3" class="text-muted text-sm" style="text-align:center;padding:1.5rem">No cities yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = data.cities.map(c => `
+            <tr>
+                <td><span class="badge badge-blue">${c.id}</span></td>
+                <td>${c.name}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm" onclick="deleteCity('${c.name}')">🗑️</button>
+                </td>
+            </tr>`).join('');
+    } catch(e) { showToast('Failed to load cities: ' + e.message, 'error'); }
+}
+
+async function loadRoads() {
+    try {
+        const data = await fetchJSON(`${API}/roads`);
+        const tbody = document.getElementById('roads-tbody');
+        if (!data.roads.length) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-muted text-sm" style="text-align:center;padding:1.5rem">No roads yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = data.roads.map(r => `
+            <tr>
+                <td><span class="badge badge-green">${r.source_city}</span></td>
+                <td>${r.destination_city}</td>
+                <td>${r.distance} km</td>
+                <td><span style="color:var(--accent-orange)">₹${r.fuel_cost}</span></td>
+            </tr>`).join('');
+    } catch(e) { showToast('Failed to load roads: ' + e.message, 'error'); }
+}
+
+async function addCity() {
+    const nameInput = document.getElementById('city-name');
+    const name = nameInput.value.trim();
+    if (!name) return showToast('Enter a city name', 'error');
+    const btn = document.getElementById('btn-add-city');
+    const orig = btn.innerHTML;
+    setLoading(btn, true, orig);
+    try {
+        await fetchJSON(`${API}/addCity`, { method: 'POST', body: JSON.stringify({ name }) });
+        showToast(`City '${name}' added!`);
+        nameInput.value = '';
+        await Promise.all([loadCities(), loadStats(), populateCitySelects('road-src','road-dst','trav-src')]);
+    } catch(e) { showToast(e.message, 'error'); }
+    finally { setLoading(btn, false, orig); }
+}
+
+async function addRoad(bidir = false) {
+    const src  = document.getElementById('road-src').value;
+    const dst  = document.getElementById('road-dst').value;
+    const dist = document.getElementById('road-dist').value;
+    const time = document.getElementById('road-time').value;
+    const fuel = document.getElementById('road-fuel').value;
+    if (!src || !dst || !dist) return showToast('Fill Source, Destination and Distance', 'error');
+    if (src === dst) return showToast('Source and destination must differ', 'error');
+    const btn = document.getElementById('btn-add-road');
+    const orig = btn.innerHTML;
+    setLoading(btn, true, orig);
+    try {
+        await fetchJSON(`${API}/addRoad`, {
+            method: 'POST',
+            body: JSON.stringify({ source_city: src, destination_city: dst,
+                distance: dist, travel_time: time, fuel_cost: fuel })
+        });
+        if (bidir) {
+            await fetchJSON(`${API}/addRoad`, {
+                method: 'POST',
+                body: JSON.stringify({ source_city: dst, destination_city: src,
+                    distance: dist, travel_time: time, fuel_cost: fuel })
+            });
+        }
+        showToast(`Road ${src}→${dst} added!`);
+        await loadRoads(); await loadStats();
+    } catch(e) { showToast(e.message, 'error'); }
+    finally { setLoading(btn, false, orig); }
+}
+
+function addRoadBidirectional() { addRoad(true); }
+
+async function deleteCity(name) {
+    if (!confirm(`Delete '${name}' and all its roads?`)) return;
+    try {
+        await fetchJSON(`${API}/deleteCity`, { method: 'POST', body: JSON.stringify({ name }) });
+        showToast(`City '${name}' deleted.`);
+        await Promise.all([loadCities(), loadRoads(), loadStats(), populateCitySelects('road-src','road-dst','trav-src')]);
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function runBFS() {
+    const src = document.getElementById('trav-src').value;
+    if (!src) return showToast('Select a source city', 'error');
+    try {
+        const data = await fetchJSON(`${API}/bfsTraversal`, { method: 'POST', body: JSON.stringify({ source: src }) });
+        const box = document.getElementById('trav-result');
+        document.getElementById('trav-label').textContent = `BFS Traversal from ${src}:`;
+        document.getElementById('trav-pills').innerHTML = buildRoutePills(data.traversal || []);
+        box.classList.add('visible');
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function runDFS() {
+    const src = document.getElementById('trav-src').value;
+    if (!src) return showToast('Select a source city', 'error');
+    try {
+        const data = await fetchJSON(`${API}/dfsTraversal`, { method: 'POST', body: JSON.stringify({ source: src }) });
+        const box = document.getElementById('trav-result');
+        document.getElementById('trav-label').textContent = `DFS Traversal from ${src}:`;
+        document.getElementById('trav-pills').innerHTML = buildRoutePills(data.traversal || []);
+        box.classList.add('visible');
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ---- Init ----
+(async function init() {
+    await populateCitySelects('road-src', 'road-dst', 'trav-src');
+    await Promise.all([loadCities(), loadRoads(), loadStats()]);
+})();
+</script>
+</body>
+</html>

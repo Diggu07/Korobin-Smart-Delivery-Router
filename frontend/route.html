@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Route Optimization – Kōrobin</title>
+  <meta name="description" content="Kōrobin Smart Logistics – Dijkstra shortest path and Greedy TSP multi-stop route optimization." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">🚚</div>
+      Kōrobin
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Graph Management</a></li>
+      <li><a href="route.html" class="active">Route Optimization</a></li>
+      <li><a href="dashboard.html">Analytics Dashboard</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-container">
+  <div class="page-header">
+    <h1><span class="gradient-text">Route Optimization</span></h1>
+    <p>Compute shortest delivery paths and optimize multi-stop routes using graph algorithms.</p>
+  </div>
+
+  <div class="grid-2">
+
+    <!-- LEFT: Dijkstra -->
+    <div>
+      <div class="card mb-2">
+        <div class="card-header">
+          <div class="card-icon blue">⚡</div>
+          <div>
+            <div class="card-title">Dijkstra – Shortest Path</div>
+            <div class="card-subtitle">Finds minimum distance route between two cities</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dijk-src">Source City</label>
+          <select id="dijk-src" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dijk-dst">Destination City</label>
+          <select id="dijk-dst" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <button class="btn btn-primary" id="btn-dijkstra" onclick="runDijkstra()">🔍 Find Shortest Path</button>
+          <button class="btn btn-secondary" onclick="checkConnectivity()">🔗 BFS Connectivity</button>
+        </div>
+
+        <!-- Dijkstra Result -->
+        <div class="result-box" id="dijk-result">
+          <div class="text-sm text-muted mb-1" id="dijk-route-label">Shortest Route:</div>
+          <div class="route-pill-row" id="dijk-pills"></div>
+          <div class="result-metrics">
+            <div>
+              <div class="result-metric-label">Distance</div>
+              <div class="result-metric-value text-blue" id="dijk-dist">—</div>
+            </div>
+            <div>
+              <div class="result-metric-label">Fuel Cost</div>
+              <div class="result-metric-value" style="color:var(--accent-orange)" id="dijk-fuel">—</div>
+            </div>
+            <div>
+              <div class="result-metric-label">Driver</div>
+              <div class="result-metric-value text-green" id="dijk-driver">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BFS Connectivity Check -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon cyan">🔗</div>
+          <div>
+            <div class="card-title">Connectivity Status</div>
+            <div class="card-subtitle">BFS reachability check result</div>
+          </div>
+        </div>
+        <div class="result-box visible" id="conn-result" style="margin-top:0">
+          <div id="conn-text" class="text-muted text-sm">Run BFS Connectivity to see result.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: TSP -->
+    <div>
+      <div class="card mb-2">
+        <div class="card-header">
+          <div class="card-icon purple">🗺️</div>
+          <div>
+            <div class="card-title">Greedy TSP – Multi-Stop Route</div>
+            <div class="card-subtitle">Nearest-neighbour heuristic for delivery sequencing</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tsp-src">Starting City (Depot)</label>
+          <select id="tsp-src" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Add Delivery Stops</label>
+          <div style="display:flex;gap:0.5rem">
+            <select id="tsp-stop-select" class="form-control"></select>
+            <button class="btn btn-secondary" onclick="addStop()" style="white-space:nowrap">➕ Add</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stops Queue</label>
+          <div class="stop-tags" id="stops-container">
+            <span class="text-muted text-sm" style="padding:0.2rem 0.4rem">No stops added yet</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-tsp" onclick="runTSP()">🚀 Optimize Route (TSP)</button>
+
+        <!-- TSP Result -->
+        <div class="result-box" id="tsp-result">
+          <div class="text-sm text-muted mb-1">Optimized Route:</div>
+          <div class="route-pill-row" id="tsp-pills"></div>
+          <div class="result-metrics">
+            <div>
+              <div class="result-metric-label">Total Distance</div>
+              <div class="result-metric-value text-blue" id="tsp-dist">—</div>
+            </div>
+            <div>
+              <div class="result-metric-label">Total Fuel</div>
+              <div class="result-metric-value" style="color:var(--accent-orange)" id="tsp-fuel">—</div>
+            </div>
+            <div>
+              <div class="result-metric-label">Stops</div>
+              <div class="result-metric-value" style="color:var(--accent-purple)" id="tsp-stops">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Algorithm Info Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon orange">📐</div>
+          <div>
+            <div class="card-title">Algorithm Reference</div>
+            <div class="card-subtitle">Complexity guide</div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Algorithm</th><th>Type</th><th>Complexity</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-blue">Dijkstra</span></td>
+              <td>Shortest Path</td>
+              <td>O((V+E) log V)</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-purple">Greedy TSP</span></td>
+              <td>Multi-Stop</td>
+              <td>O(n²)</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-green">BFS</span></td>
+              <td>Connectivity</td>
+              <td>O(V + E)</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-orange">DFS</span></td>
+              <td>Traversal</td>
+              <td>O(V + E)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="app.js"></script>
+<script>
+// ============================================================
+// Page: route.html – Route Optimization Logic
+// ============================================================
+
+let tspStops = [];
+
+function addStop() {
+    const sel = document.getElementById('tsp-stop-select');
+    const city = sel.value;
+    if (!city) return showToast('Select a city to add', 'error');
+    if (tspStops.includes(city)) return showToast(`${city} already in stops`, 'error');
+    tspStops.push(city);
+    renderStopTags();
+}
+
+function removeStop(city) {
+    tspStops = tspStops.filter(s => s !== city);
+    renderStopTags();
+}
+
+function renderStopTags() {
+    const container = document.getElementById('stops-container');
+    if (tspStops.length === 0) {
+        container.innerHTML = `<span class="text-muted text-sm" style="padding:0.2rem 0.4rem">No stops added yet</span>`;
+        return;
+    }
+    container.innerHTML = tspStops.map(s =>
+        `<span class="stop-tag">${s}<button onclick="removeStop('${s}')" title="Remove">×</button></span>`
+    ).join('');
+}
+
+async function runDijkstra() {
+    const src = document.getElementById('dijk-src').value;
+    const dst = document.getElementById('dijk-dst').value;
+    if (!src || !dst) return showToast('Select both source and destination', 'error');
+    if (src === dst) return showToast('Source and destination must differ', 'error');
+
+    const btn = document.getElementById('btn-dijkstra');
+    const orig = btn.innerHTML;
+    setLoading(btn, true, orig);
+
+    try {
+        const data = await fetchJSON(`${API}/shortestPath`, {
+            method: 'POST',
+            body: JSON.stringify({ source: src, destination: dst })
+        });
+
+        const box = document.getElementById('dijk-result');
+        if (!data.reachable) {
+            box.className = 'result-box visible error';
+            document.getElementById('dijk-pills').innerHTML = `<span class="text-red">No path found between ${src} and ${dst}</span>`;
+            document.getElementById('dijk-dist').textContent = '—';
+            document.getElementById('dijk-fuel').textContent = '—';
+        } else {
+            box.className = 'result-box visible';
+            document.getElementById('dijk-route-label').textContent = `Shortest Route: ${src} → ${dst}`;
+            document.getElementById('dijk-pills').innerHTML = buildRoutePills(data.route);
+            document.getElementById('dijk-dist').textContent = fmtKm(data.distance);
+            document.getElementById('dijk-fuel').textContent = fmtINR(data.fuelCost);
+            // Auto-assign a driver for this delivery
+            try {
+                const assign = await fetchJSON(`${API}/assignDriver`, {
+                    method: 'POST',
+                    body: JSON.stringify({ deliveries: [{ source: src, destination: dst }] })
+                });
+                const a = (assign.assignments || [])[0];
+                document.getElementById('dijk-driver').textContent = a ? a.driver : '—';
+            } catch(_) {}
+        }
+        showToast(`Dijkstra computed: ${data.reachable ? fmtKm(data.distance) : 'No path'}`);
+    } catch(e) { showToast(e.message, 'error'); }
+    finally { setLoading(btn, false, orig); }
+}
+
+async function checkConnectivity() {
+    const src = document.getElementById('dijk-src').value;
+    const dst = document.getElementById('dijk-dst').value;
+    if (!src || !dst) return showToast('Select both cities first', 'error');
+    try {
+        const data = await fetchJSON(`${API}/bfsCheck`, {
+            method: 'POST',
+            body: JSON.stringify({ source: src, destination: dst })
+        });
+        const box = document.getElementById('conn-result');
+        box.className = data.connected ? 'result-box visible' : 'result-box visible error';
+        document.getElementById('conn-text').innerHTML = data.connected
+            ? `✅ <strong>${src}</strong> → <strong>${dst}</strong> are <span class="text-green">connected</span> via BFS.`
+            : `❌ <strong>${src}</strong> → <strong>${dst}</strong> are <span class="text-red">not connected</span>.`;
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function runTSP() {
+    const src = document.getElementById('tsp-src').value;
+    if (!src) return showToast('Select a starting city', 'error');
+    if (tspStops.length === 0) return showToast('Add at least one delivery stop', 'error');
+
+    const btn = document.getElementById('btn-tsp');
+    const orig = btn.innerHTML;
+    setLoading(btn, true, orig);
+    try {
+        const data = await fetchJSON(`${API}/multiStopRoute`, {
+            method: 'POST',
+            body: JSON.stringify({ source: src, stops: tspStops })
+        });
+
+        const box = document.getElementById('tsp-result');
+        if (!data.valid) {
+            box.className = 'result-box visible error';
+            document.getElementById('tsp-pills').innerHTML = `<span class="text-red">TSP failed. Check city names.</span>`;
+        } else {
+            box.className = 'result-box visible';
+            document.getElementById('tsp-pills').innerHTML = buildRoutePills(data.optimizedRoute);
+            document.getElementById('tsp-dist').textContent  = fmtKm(data.totalDistance);
+            document.getElementById('tsp-fuel').textContent  = fmtINR(data.totalFuelCost);
+            document.getElementById('tsp-stops').textContent = tspStops.length + ' stops';
+        }
+        showToast('TSP optimization complete!');
+    } catch(e) { showToast(e.message, 'error'); }
+    finally { setLoading(btn, false, orig); }
+}
+
+// ---- Init ----
+(async function init() {
+    await populateCitySelects('dijk-src', 'dijk-dst', 'tsp-src', 'tsp-stop-select');
+})();
+</script>
+</body>
+</html>

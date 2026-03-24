@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics Dashboard – Kōrobin</title>
+  <meta name="description" content="Kōrobin Smart Logistics – Delivery analytics, driver workload, and Chart.js visualizations." />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">🚚</div>
+      Kōrobin
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Graph Management</a></li>
+      <li><a href="route.html">Route Optimization</a></li>
+      <li><a href="dashboard.html" class="active">Analytics Dashboard</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-container">
+  <div class="page-header flex-between">
+    <div>
+      <h1><span class="gradient-text">Analytics Dashboard</span></h1>
+      <p>Assign deliveries, monitor driver workload, and visualize logistics performance.</p>
+    </div>
+    <button class="btn btn-secondary" onclick="resetDrivers()">🔄 Reset Driver Loads</button>
+  </div>
+
+  <!-- KPI Stats -->
+  <div class="grid-4 mb-2" id="kpi-row">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(99,179,237,0.15)">📦</div>
+      <div>
+        <div class="stat-value text-blue" id="kpi-total-del">—</div>
+        <div class="stat-label">Total Deliveries</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(104,211,145,0.15)">👤</div>
+      <div>
+        <div class="stat-value text-green" id="kpi-avail-drivers">—</div>
+        <div class="stat-label">Available Drivers</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(159,122,234,0.15)">🛣️</div>
+      <div>
+        <div class="stat-value" style="color:var(--accent-purple)" id="kpi-routes">—</div>
+        <div class="stat-label">Active Routes</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(246,173,85,0.15)">⚡</div>
+      <div>
+        <div class="stat-value" style="color:var(--accent-orange)" id="kpi-efficiency">—%</div>
+        <div class="stat-label">Assignment Efficiency</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assign Deliveries -->
+  <div class="card mb-2">
+    <div class="card-header">
+      <div class="card-icon orange">📋</div>
+      <div>
+        <div class="card-title">Assign Deliveries</div>
+        <div class="card-subtitle">Add delivery pairs, then run greedy driver assignment</div>
+      </div>
+    </div>
+    <div id="delivery-rows">
+      <!-- dynamic rows added by JS -->
+    </div>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.75rem">
+      <button class="btn btn-secondary" onclick="addDeliveryRow()">➕ Add Delivery</button>
+      <button class="btn btn-primary" id="btn-assign" onclick="runAssignDriver()">🚀 Assign Drivers</button>
+      <button class="btn btn-secondary" onclick="clearDeliveries()">🗑️ Clear</button>
+    </div>
+  </div>
+
+  <!-- Assignment Results -->
+  <div class="result-box" id="assign-result" style="margin-bottom:1.5rem">
+    <div class="card-title mb-1">📊 Assignment Results</div>
+    <div id="assignment-cards" class="grid-2"></div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid-3 mb-2">
+    <!-- Driver Workload -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">👷</div>
+        <div>
+          <div class="card-title">Driver Workload</div>
+          <div class="card-subtitle">Assigned deliveries per driver</div>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="chart-workload"></canvas>
+      </div>
+    </div>
+
+    <!-- Distance Comparison -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon blue">📏</div>
+        <div>
+          <div class="card-title">Distance Comparison</div>
+          <div class="card-subtitle">Sample route distances (km)</div>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="chart-distance"></canvas>
+      </div>
+    </div>
+
+    <!-- Delivery Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple">🥧</div>
+        <div>
+          <div class="card-title">Delivery Distribution</div>
+          <div class="card-subtitle">Deliveries by driver share</div>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="chart-distribution"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deliveries History Table -->
+  <div class="card">
+    <div class="flex-between mb-2">
+      <div class="card-title">📜 Recent Deliveries</div>
+      <button class="btn btn-secondary btn-sm" onclick="loadDeliveryHistory()">🔄 Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Source</th><th>Destination</th><th>Priority</th><th>Driver</th></tr>
+        </thead>
+        <tbody id="deliveries-tbody">
+          <tr><td colspan="5" class="text-muted text-sm" style="text-align:center;padding:2rem">No deliveries yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="app.js"></script>
+<script>
+// ============================================================
+// Page: dashboard.html – Analytics & Driver Assignment Logic
+// ============================================================
+
+// ---- Chart.js global config ----
+Chart.defaults.color = '#a0aec0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+const CHART_COLORS = [
+    'rgba(99,179,237,0.8)',
+    'rgba(104,211,145,0.8)',
+    'rgba(159,122,234,0.8)',
+    'rgba(246,173,85,0.8)',
+    'rgba(252,129,129,0.8)',
+    'rgba(77,208,225,0.8)'
+];
+const CHART_BORDERS = CHART_COLORS.map(c => c.replace('0.8', '1'));
+
+let workloadChart, distanceChart, distributionChart;
+let deliveryRowCount = 0;
+let cityOptions = [];
+
+function chartOpts(type) {
+    const isHoriz = type === 'bar-horiz';
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: isHoriz ? 'y' : 'x',
+        plugins: {
+            legend: { display: type === 'pie' || type === 'doughnut',
+                       position: 'bottom',
+                       labels: { boxWidth: 12, padding: 16 } },
+            tooltip: { backgroundColor: 'rgba(15,22,41,0.9)', padding: 10,
+                        borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 }
+        },
+        scales: type === 'pie' || type === 'doughnut' ? {} : {
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } }
+        }
+    };
+}
+
+function initCharts() {
+    // Workload bar chart
+    workloadChart = new Chart(document.getElementById('chart-workload'), {
+        type: 'bar',
+        data: {
+            labels: ['Ravi Kumar','Priya Sharma','Amit Singh','Sunita Patel'],
+            datasets: [{
+                label: 'Deliveries',
+                data: [0,0,0,0],
+                backgroundColor: CHART_COLORS,
+                borderColor: CHART_BORDERS,
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: chartOpts('bar')
+    });
+
+    // Distance comparison (sample key routes)
+    distanceChart = new Chart(document.getElementById('chart-distance'), {
+        type: 'bar',
+        data: {
+            labels: ['Del→Noida','Del→Agra','Del→Jaipur','Agra→Lucknow','Del→Lucknow'],
+            datasets: [{
+                label: 'Distance (km)',
+                data: [20, 210, 270, 366, 555],
+                backgroundColor: CHART_COLORS.slice(0,5),
+                borderColor: CHART_BORDERS.slice(0,5),
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: chartOpts('bar')
+    });
+
+    // Distribution pie chart
+    distributionChart = new Chart(document.getElementById('chart-distribution'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Ravi Kumar','Priya Sharma','Amit Singh','Sunita Patel'],
+            datasets: [{
+                data: [1,1,1,1],
+                backgroundColor: CHART_COLORS,
+                borderColor: 'rgba(10,14,26,1)',
+                borderWidth: 3,
+                hoverOffset: 8
+            }]
+        },
+        options: { ...chartOpts('doughnut'), cutout: '65%' }
+    });
+}
+
+function updateWorkloadCharts(assignments) {
+    const labels = assignments.map(a => a.driver);
+    const data   = assignments.map(a => a.totalDeliveries);
+    workloadChart.data.labels = labels;
+    workloadChart.data.datasets[0].data = data;
+    workloadChart.update();
+    distributionChart.data.labels = labels;
+    distributionChart.data.datasets[0].data = data;
+    distributionChart.update();
+}
+
+// ---- Delivery row management ----
+function addDeliveryRow() {
+    deliveryRowCount++;
+    const id = deliveryRowCount;
+    const options = cityOptions.map(c => `<option value="${c}">${c}</option>`).join('');
+    const row = document.createElement('div');
+    row.className = 'form-row mt-1';
+    row.id = `del-row-${id}`;
+    row.style.alignItems = 'flex-end';
+    row.innerHTML = `
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Source</label>
+          <select class="form-control del-src"><option value="">—</option>${options}</select>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Destination</label>
+          <select class="form-control del-dst"><option value="">—</option>${options}</select>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="document.getElementById('del-row-${id}').remove()" style="margin-bottom:0">🗑</button>
+    `;
+    document.getElementById('delivery-rows').appendChild(row);
+}
+
+function clearDeliveries() {
+    document.getElementById('delivery-rows').innerHTML = '';
+    deliveryRowCount = 0;
+}
+
+async function runAssignDriver() {
+    const rows = document.querySelectorAll('#delivery-rows .form-row');
+    if (rows.length === 0) return showToast('Add at least one delivery', 'error');
+    const deliveries = [];
+    let valid = true;
+    rows.forEach(row => {
+        const src = row.querySelector('.del-src').value;
+        const dst = row.querySelector('.del-dst').value;
+        if (!src || !dst) valid = false;
+        else deliveries.push({ source: src, destination: dst });
+    });
+    if (!valid || deliveries.length === 0)
+        return showToast('Fill all source and destination fields', 'error');
+
+    const btn = document.getElementById('btn-assign');
+    const orig = btn.innerHTML;
+    setLoading(btn, true, orig);
+    try {
+        const data = await fetchJSON(`${API}/assignDriver`, {
+            method: 'POST',
+            body: JSON.stringify({ deliveries })
+        });
+
+        const box = document.getElementById('assign-result');
+        const cardsEl = document.getElementById('assignment-cards');
+        box.classList.add('visible');
+        cardsEl.innerHTML = (data.assignments || []).map(a => `
+            <div class="stat-card" style="flex-direction:column;align-items:flex-start;gap:0.5rem">
+              <div style="display:flex;align-items:center;gap:0.75rem">
+                <div class="stat-icon" style="background:rgba(104,211,145,0.15)">👤</div>
+                <div>
+                  <div style="font-weight:700">${a.driver}</div>
+                  <div class="text-muted text-sm">${a.totalDeliveries} deliveries assigned</div>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.4rem">
+                ${(a.routes||[]).map(r => `<span class="badge badge-blue">${r}</span>`).join('')}
+              </div>
+            </div>
+        `).join('');
+
+        updateWorkloadCharts(data.assignments || []);
+        updateKPIs(data.assignments || [], deliveries.length);
+        await loadDeliveryHistory();
+        showToast('Drivers assigned successfully!');
+    } catch(e) { showToast(e.message, 'error'); }
+    finally { setLoading(btn, false, orig); }
+}
+
+function updateKPIs(assignments, totalDel) {
+    document.getElementById('kpi-total-del').textContent = totalDel;
+    const active = assignments.filter(a => a.totalDeliveries > 0).length;
+    document.getElementById('kpi-avail-drivers').textContent = assignments.length - active;
+    document.getElementById('kpi-routes').textContent = totalDel;
+    const eff = assignments.length > 0
+        ? Math.round((active / assignments.length) * 100) : 0;
+    document.getElementById('kpi-efficiency').textContent = eff + '%';
+}
+
+async function loadDeliveryHistory() {
+    try {
+        const data = await fetchJSON(`${API}/deliveries`);
+        const tbody = document.getElementById('deliveries-tbody');
+        const priorityLabel = { 1: 'Low', 2: 'Medium', 3: 'High' };
+        const priorityBadge = { 1: 'badge-blue', 2: 'badge-orange', 3: 'badge-red' };
+        if (!data.deliveries.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted text-sm" style="text-align:center;padding:2rem">No deliveries yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = data.deliveries.map(d => `
+            <tr>
+              <td><span class="badge badge-blue">${d.id}</span></td>
+              <td>${d.source}</td>
+              <td>${d.destination}</td>
+              <td><span class="badge ${priorityBadge[d.priority]||'badge-blue'}">${priorityLabel[d.priority]||'Low'}</span></td>
+              <td>${d.assigned_driver
+                    ? `<span class="badge badge-green">${d.assigned_driver}</span>`
+                    : `<span class="text-muted text-sm">Unassigned</span>`}</td>
+            </tr>`).join('');
+    } catch(e) { /* ignore */ }
+}
+
+async function resetDrivers() {
+    try {
+        await fetchJSON(`${API}/resetDrivers`, { method: 'POST', body: '{}' });
+        showToast('Driver loads reset!');
+        workloadChart.data.datasets[0].data = [0,0,0,0];
+        workloadChart.update();
+        distributionChart.data.datasets[0].data = [1,1,1,1];
+        distributionChart.update();
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function loadDriverKPIs() {
+    try {
+        const data = await fetchJSON(`${API}/drivers`);
+        const drivers = data.drivers || [];
+        const avail = drivers.filter(d => d.availability === 1).length;
+        document.getElementById('kpi-avail-drivers').textContent = avail;
+        document.getElementById('kpi-total-del').textContent =
+            drivers.reduce((s, d) => s + d.assigned_deliveries, 0);
+        // Update workload chart with live DB data
+        workloadChart.data.labels = drivers.map(d => d.name);
+        workloadChart.data.datasets[0].data = drivers.map(d => d.assigned_deliveries);
+        workloadChart.update();
+        distributionChart.data.labels = drivers.map(d => d.name);
+        distributionChart.data.datasets[0].data = drivers.map(d =>
+            Math.max(d.assigned_deliveries, 1));
+        distributionChart.update();
+    } catch(e) { /* ignore */ }
+}
+
+// ---- Init ----
+(async function init() {
+    initCharts();
+    const cityData = await fetchJSON(`${API}/cities`).catch(() => ({ cities: [] }));
+    cityOptions = (cityData.cities || []).map(c => c.name);
+    await Promise.all([loadDriverKPIs(), loadDeliveryHistory()]);
+    // Seed one delivery row for UX
+    addDeliveryRow();
+})();
+</script>
+</body>
+</html>
