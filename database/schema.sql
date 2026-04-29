@@ -10,7 +10,10 @@ PRAGMA foreign_keys = ON;
 -- -------------------------
 CREATE TABLE IF NOT EXISTS Cities (
     id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT    NOT NULL UNIQUE
+    name TEXT    NOT NULL UNIQUE,
+    lat  REAL,
+    lng  REAL,
+    type TEXT    DEFAULT 'city'
 );
 
 -- -------------------------
@@ -34,7 +37,8 @@ CREATE TABLE IF NOT EXISTS Drivers (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     name                TEXT    NOT NULL,
     availability        INTEGER NOT NULL DEFAULT 1,  -- 1=available, 0=busy
-    assigned_deliveries INTEGER NOT NULL DEFAULT 0
+    assigned_deliveries INTEGER NOT NULL DEFAULT 0,
+    load                INTEGER NOT NULL DEFAULT 0
 );
 
 -- -------------------------
@@ -44,8 +48,10 @@ CREATE TABLE IF NOT EXISTS Deliveries (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     source          TEXT    NOT NULL,
     destination     TEXT    NOT NULL,
-    priority        INTEGER NOT NULL DEFAULT 1,  -- 1=low, 2=medium, 3=high
+    priority        TEXT    DEFAULT 'medium', 
+    status          TEXT    DEFAULT 'pending',
     assigned_driver TEXT    DEFAULT NULL,
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (source)      REFERENCES Cities(name),
     FOREIGN KEY (destination) REFERENCES Cities(name)
 );

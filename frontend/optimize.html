@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kōrobin | Route Optimization</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #map { height: 400px; border-radius: var(--radius-lg); border: 1px solid var(--border); margin-bottom: 24px; z-index: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Kōrobin</div>
+    <div class="nav-links">
+      <a href="index.html">Graph Management</a>
+      <a href="optimize.html" class="active">Route Optimization</a>
+      <a href="analytics.html">Analytics</a>
+    </div>
+  </nav>
+
+  <main class="container fade-in">
+    <div class="section-header">
+      <div>
+        <h1 class="page-title">Route Visualization</h1>
+        <p class="page-subtitle">Optimized path mapping and sequence visualization</p>
+      </div>
+    </div>
+
+    <div id="map"></div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+      <!-- Shortest Path -->
+      <div class="card">
+        <h3 class="card-title"><i data-lucide="navigation"></i> Shortest Path Finder</h3>
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Starting Point</label>
+            <input type="text" id="path-src" placeholder="Search source city...">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Destination</label>
+            <input type="text" id="path-dest" placeholder="Search destination city...">
+          </div>
+          <button class="btn btn-primary" id="find-path-btn">
+            <i data-lucide="zap"></i> Compute Optimal Path
+          </button>
+        </div>
+
+        <div id="path-result" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); display: none;">
+          <div id="path-display" style="font-size: 18px; font-weight: 600; color: var(--accent); margin-bottom: 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px;"></div>
+          <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 0;">
+            <div class="stat-card" style="padding: 12px; background: rgba(255,255,255,0.02);">
+              <div><div class="stat-label">Distance</div><div class="stat-value" id="res-km" style="font-size: 18px;">0</div></div>
+            </div>
+            <div class="stat-card" style="padding: 12px; background: rgba(255,255,255,0.02);">
+              <div><div class="stat-label">Time</div><div class="stat-value" id="res-hrs" style="font-size: 18px;">0</div></div>
+            </div>
+            <div class="stat-card" style="padding: 12px; background: rgba(255,255,255,0.02);">
+              <div><div class="stat-label">Fuel</div><div class="stat-value" id="res-inr" style="font-size: 18px;">0</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Stop -->
+      <div class="card">
+        <h3 class="card-title"><i data-lucide="waypoints"></i> Multi-Stop Planner</h3>
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Logistics Depot (Base)</label>
+            <input type="text" id="tsp-depot" placeholder="Search depot city...">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Add Delivery Stops</label>
+            <div style="display: flex; gap: 12px;">
+              <input type="text" id="tsp-stop" placeholder="Search city to add...">
+              <button class="btn btn-secondary" id="add-stop-btn" style="padding: 0 16px;">
+                <i data-lucide="plus"></i>
+              </button>
+            </div>
+          </div>
+          <div id="stops-container" style="min-height: 100px; padding: 16px; border: 1px dashed var(--border); border-radius: var(--radius-md); background: rgba(255,255,255,0.01);">
+            <div id="empty-stops" style="color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 25px;">No stops added yet.</div>
+            <ul id="stops-list" style="list-style: none; display: flex; flex-wrap: wrap; gap: 10px;"></ul>
+          </div>
+          <button class="btn btn-primary" id="plan-multi-btn">
+            <i data-lucide="maximize"></i> Optimize Multi-Stop Sequence
+          </button>
+        </div>
+
+        <div id="tsp-result" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); display: none;">
+          <div id="tsp-display" style="font-size: 16px; font-weight: 600; color: var(--success); margin-bottom: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;"></div>
+          <div style="font-size: 13px; color: var(--text-secondary);">Total journey distance: <span id="tsp-km" style="color: var(--text-primary); font-weight: 600;">0 km</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { API } from './js/api.js';
+    import { attachAutocomplete } from './js/location.js';
+
+    let map;
+    let routeLayer;
+    let stopMarkers = [];
+
+    async function init() {
+      lucide.createIcons();
+      attachAutocomplete(document.getElementById('path-src'));
+      attachAutocomplete(document.getElementById('path-dest'));
+      attachAutocomplete(document.getElementById('tsp-depot'));
+      attachAutocomplete(document.getElementById('tsp-stop'));
+
+      // Init Map focused on India
+      map = L.map('map').setView([20.5937, 78.9629], 5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+    }
+
+    async function drawPath(pathCities, color = "#4f8ef7") {
+      if (routeLayer) map.removeLayer(routeLayer);
+      stopMarkers.forEach(m => map.removeLayer(m));
+      stopMarkers = [];
+
+      const cities = await API.getCities();
+      const cityCoords = pathCities.map(name => {
+        const c = cities.find(city => city.name === name);
+        return c ? [c.lat, c.lng] : null;
+      }).filter(c => c !== null);
+
+      if (cityCoords.length < 2) return;
+
+      // Fetch ROAD geometry from OSRM
+      const osrmQuery = cityCoords.map(c => `${c[1]},${c[0]}`).join(';');
+      const url = `http://router.project-osrm.org/route/v1/driving/${osrmQuery}?overview=full&geometries=geojson`;
+      
+      try {
+        const res = await fetch(url).then(r => r.json());
+        const geometry = res.routes[0].geometry;
+        routeLayer = L.geoJSON(geometry, { style: { color, weight: 5, opacity: 0.8 } }).addTo(map);
+      } catch (e) {
+        // Fallback to straight line if OSRM fails
+        routeLayer = L.polyline(cityCoords, { color, weight: 4, dashArray: '10, 10' }).addTo(map);
+      }
+      
+      cityCoords.forEach((c, i) => {
+        const marker = L.circleMarker(c, {
+          radius: 6,
+          fillColor: i === 0 ? "#00d48a" : (i === cityCoords.length-1 ? "#ff5c5c" : color),
+          color: "#1a1d27",
+          weight: 2,
+          fillOpacity: 1
+        }).addTo(map).bindPopup(`<b>${pathCities[i]}</b>`);
+        stopMarkers.push(marker);
+      });
+
+      map.fitBounds(routeLayer.getBounds().pad(0.5));
+    }
+
+    document.getElementById('find-path-btn').onclick = async () => {
+      const src = document.getElementById('path-src').value;
+      const dest = document.getElementById('path-dest').value;
+      if (!src || !dest) return;
+
+      try {
+        const res = await API.findShortest(src, dest);
+        document.getElementById('path-result').style.display = 'block';
+        document.getElementById('path-display').textContent = res.path.join(' → ');
+        document.getElementById('res-km').textContent = `${res.total_km.toFixed(1)} km`;
+        document.getElementById('res-hrs').textContent = `${res.total_hrs.toFixed(1)} hrs`;
+        document.getElementById('res-inr').textContent = `₹${res.total_inr.toFixed(0)}`;
+        
+        drawPath(res.path, "#4f8ef7");
+      } catch (e) {
+        alert("No route found between these cities.");
+      }
+    };
+
+    let stops = [];
+
+    function renderStops() {
+      const list = document.getElementById('stops-list');
+      const empty = document.getElementById('empty-stops');
+      list.innerHTML = '';
+      
+      if (stops.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      stops.forEach((city, index) => {
+        const li = document.createElement('li');
+        li.style.cssText = 'background: rgba(255,255,255,0.03); padding: 8px 16px; border-radius: 24px; display: flex; align-items: center; gap: 10px; font-size: 13px; border: 1px solid var(--border); transition: all 0.2s;';
+        li.innerHTML = `
+          <span style="font-weight: 500;">${city}</span>
+          <button style="background: transparent; border: none; color: var(--danger); cursor: pointer; padding: 0; display: flex; opacity: 0.7;" 
+                  onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7"
+                  onclick="window.removeStop(${index})">
+            <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+          </button>
+        `;
+        list.appendChild(li);
+      });
+      lucide.createIcons();
+    }
+
+    window.removeStop = (index) => {
+      stops.splice(index, 1);
+      renderStops();
+    };
+
+    document.getElementById('add-stop-btn').onclick = async () => {
+      const input = document.getElementById('tsp-stop');
+      const cityName = input.value;
+      if (!cityName) return;
+      if (stops.includes(cityName)) {
+        input.value = '';
+        return;
+      }
+
+      const cities = await API.getCities();
+      const cityExists = cities.some(c => c.name.toLowerCase() === cityName.toLowerCase());
+      
+      if (!cityExists) {
+        alert(`Error: "${cityName}" is not registered in the system. Add it in Graph Management first!`);
+        return;
+      }
+
+      stops.push(cityName);
+      renderStops();
+      input.value = '';
+    };
+
+    document.getElementById('plan-multi-btn').onclick = async () => {
+      const depot = document.getElementById('tsp-depot').value;
+      if (!depot || stops.length === 0) return;
+
+      try {
+        const res = await API.planMultiStop(depot, stops);
+        document.getElementById('tsp-result').style.display = 'block';
+        document.getElementById('tsp-display').textContent = res.route.join(' → ');
+        document.getElementById('tsp-km').textContent = `${res.total_km.toFixed(1)} km`;
+        
+        drawPath(res.route, "#00d48a");
+      } catch (e) {
+        alert("Could not optimize route. Ensure all stops are reachable.");
+      }
+    };
+
+    init();
+  </script>
+</body>
+</html>
